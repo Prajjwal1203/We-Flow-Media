@@ -1,0 +1,4 @@
+# Copy to infra/deploy.conf on the project lead's machine (gitignored). Not secret: no passwords or keys here.
+WEFLOW_SSH=deploy@<vps-ip>
+WEFLOW_DIR=/opt/weflow
+WEFLOW_DOMAIN=app.<domain>

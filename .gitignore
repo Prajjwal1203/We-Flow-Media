@@ -1,0 +1,26 @@
+node_modules/
+.next/
+out/
+coverage/
+playwright-report/
+test-results/
+.models/
+*.tsbuildinfo
+.DS_Store
+
+# Secrets and machine-specific config: never commit
+.env
+.env.*
+!.env.example
+infra/.env
+infra/n8n.env
+infra/deploy.conf
+*.pem
+
+# Claude Code personal settings
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Supabase local
+supabase/.temp/
+supabase/.branches/

@@ -1,0 +1,4 @@
+-- Local seed data runs after migrations on `supabase db reset` ([T-002]).
+-- Keep it to what tests and local development need: plans, one agency admin, two test tenants with
+-- owner/admin/member users, and demo-mode instances. Realistic demo data comes from `pnpm seed:demo`.
+-- Never put real client data or real phone numbers here.

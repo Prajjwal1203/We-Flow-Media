@@ -1,0 +1,52 @@
+# Slack app manifest each client installs in their own workspace ([CH-01]). Replace <domain> and <tenantId> before use.
+# Kept identical to the copy in docs/prd/10-channels.md [CH-01]: change both together.
+display_information:
+  name: WeFlow
+  description: Automation updates, approvals and answers about your company
+  background_color: "#0B0D12"
+features:
+  app_home:
+    home_tab_enabled: false
+    messages_tab_enabled: true
+    messages_tab_read_only_enabled: false
+  bot_user:
+    display_name: WeFlow
+    always_online: true
+  slash_commands:
+    - command: /weflow
+      url: https://app.<domain>/api/slack/<tenantId>/commands
+      description: Ask a question, see approvals or automation status
+      usage_hint: "ask <question> | approvals | status | help"
+      should_escape: false
+oauth_config:
+  scopes:
+    bot:
+      - app_mentions:read
+      - channels:history
+      - channels:join
+      - channels:read
+      - chat:write
+      - commands
+      - groups:history
+      - groups:read
+      - im:history
+      - im:read
+      - im:write
+      - team:read
+      - users:read
+      - users:read.email
+settings:
+  event_subscriptions:
+    request_url: https://app.<domain>/api/slack/<tenantId>/events
+    bot_events:
+      - app_mention
+      - member_joined_channel
+      - message.channels
+      - message.groups
+      - message.im
+  interactivity:
+    is_enabled: true
+    request_url: https://app.<domain>/api/slack/<tenantId>/interactivity
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false

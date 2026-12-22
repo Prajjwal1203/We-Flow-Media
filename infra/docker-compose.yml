@@ -1,0 +1,104 @@
+# Production stack on the server (Oracle Cloud Always Free Arm VM for the MVP, [AR-05], [RT-02], [SC-01]). Run from infra/: docker compose up -d
+# Compose reads variables from infra/.env (WEFLOW_DOMAIN, ACME_EMAIL, N8N_IMAGE_TAG, N8N_DB_PASSWORD).
+# web and worker read ../.env. Dockerfile.web and Dockerfile.worker are written in T-011.
+name: weflow
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      WEFLOW_DOMAIN: ${WEFLOW_DOMAIN:?set WEFLOW_DOMAIN in infra/.env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in infra/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+    logging: *logging
+
+  web:
+    image: weflow-web:${GIT_SHA:-dev}   # tagged by sha so deploy.sh can roll back without rebuilding
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.web
+      args:
+        GIT_SHA: ${GIT_SHA:-dev}
+    restart: unless-stopped
+    env_file: ../.env
+    environment:
+      GIT_SHA: ${GIT_SHA:-dev}
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    logging: *logging
+
+  worker:
+    image: weflow-worker:${GIT_SHA:-dev}
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.worker
+      args:
+        GIT_SHA: ${GIT_SHA:-dev}
+    restart: unless-stopped
+    env_file: ../.env
+    environment:
+      GIT_SHA: ${GIT_SHA:-dev}
+      HF_HOME: /models
+    volumes:
+      - models:/models
+    logging: *logging
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:${N8N_IMAGE_TAG:?pin N8N_IMAGE_TAG to a 3.x minor in infra/.env}
+    restart: unless-stopped
+    env_file: ./n8n.env
+    environment:
+      DB_POSTGRESDB_PASSWORD: ${N8N_DB_PASSWORD:?set N8N_DB_PASSWORD in infra/.env}
+    ports:
+      - "127.0.0.1:5678:5678"   # editor only through an SSH tunnel, never public
+    volumes:
+      - n8n_data:/home/node/.n8n
+    depends_on:
+      n8n-postgres:
+        condition: service_healthy
+    logging: *logging
+
+  n8n-postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: n8n
+      POSTGRES_USER: n8n
+      POSTGRES_PASSWORD: ${N8N_DB_PASSWORD:?set N8N_DB_PASSWORD in infra/.env}
+    volumes:
+      - n8n_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U n8n -d n8n"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+volumes:
+  caddy_data:
+  caddy_config:
+  n8n_data:
+  n8n_pg:
+  models:

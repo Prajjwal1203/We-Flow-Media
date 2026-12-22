@@ -1,0 +1,18 @@
+# HTTPS for the Console ([SC-01]). WEFLOW_DOMAIN and ACME_EMAIL come from infra/.env through compose.
+{
+	email {$ACME_EMAIL}
+}
+
+{$WEFLOW_DOMAIN} {
+	encode zstd gzip
+
+	# The Runtime API is for n8n inside the Docker network only ([RT-05]).
+	respond /api/runtime/* 404
+
+	reverse_proxy web:3000
+
+	log {
+		output stdout
+		format console
+	}
+}
